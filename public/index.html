@@ -130,4 +130,528 @@
     .link-item:hover { border-color: #60a5fa; }
     .link-item.selected {
       border-color: #10b981;
-      background: #
+      background: #06281e;
+    }
+    .link-main { min-width: 0; flex: 1; }
+    .link-num {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+    .link-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 3px;
+    }
+    .link-url {
+      font-size: 12px;
+      color: #60a5fa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pick-tag {
+      background: #334155;
+      color: #e2e8f0;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .link-item.selected .pick-tag {
+      background: #10b981;
+      color: #fff;
+    }
+
+    .article-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .article-title { font-size: 17px; font-weight: 700; color: #38bdf8; margin: 0 0 8px 0; }
+    .article-body { font-size: 14px; line-height: 1.7; color: #e2e8f0; white-space: pre-line; margin: 0; }
+    .article-source-link { display: inline-block; margin-top: 10px; font-size: 12px; color: #60a5fa; text-decoration: none; }
+
+    .scene-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .scene-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: #1d4ed8;
+      color: #dbeafe;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .emotion-tag { font-size: 12px; color: #34d399; }
+    .narration-box {
+      background: #1e293b;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 10px;
+      border-left: 3px solid #10b981;
+    }
+    .prompt-label {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .prompt-box {
+      background: #020617;
+      border: 1px solid #1e293b;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .copy-btn {
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #059669; }
+    .copy-all-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .model-info { margin-top: 8px; font-size: 12px; color: #94a3b8; }
+  </style>
+  <script>
+    window.addEventListener('error', function (ev) {
+      var box = document.getElementById('searchErrorBox');
+      if (box && ev && ev.message) {
+        box.textContent = 'Error skrip: ' + ev.message;
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="container">
+    <!-- TAHAP 1: CARI 20 LINK BERITA SESUAI TEMA -->
+    <div class="card">
+      <h1>📰 Tahap 1: Cari 20 Link Berita Sesuai Tema</h1>
+      <div class="subtitle">Masukkan tema berita, klik Cari Berita untuk mendapatkan hingga 20 link, lalu klik salah satu link untuk mengambil isi beritanya.</div>
+
+      <label for="queryInput">Tema / Kata Kunci Berita</label>
+      <input type="text" id="queryInput" value="berita viral Indonesia hari ini" placeholder="Contoh: harga emas hari ini, sepak bola timnas, teknologi AI..." />
+
+      <div class="chips" id="topicChips">
+        <button type="button" class="chip" data-topic="berita viral Indonesia hari ini">🔥 Viral Hari Ini</button>
+        <button type="button" class="chip" data-topic="berita hiburan dan artis Indonesia terbaru">🎬 Hiburan & Artis</button>
+        <button type="button" class="chip" data-topic="berita teknologi dan AI terbaru">🤖 Teknologi & AI</button>
+        <button type="button" class="chip" data-topic="berita ekonomi dan harga pangan hari ini">💰 Ekonomi & Harga</button>
+        <button type="button" class="chip" data-topic="berita olahraga dan sepak bola terbaru">⚽ Olahraga</button>
+      </div>
+
+      <label for="modelSelect">Model Generate</label>
+      <select id="modelSelect">
+        <option value="gemini-3.1-flash-lite" selected>Gemini 3.1 Flash Lite (500/hari)</option>
+        <option value="gemini-3-flash">Gemini 3 Flash (20/hari)</option>
+        <option value="gemma-4-31b-it">Gemma 4 31B (14.4K/hari)</option>
+        <option value="gemma-4-26b-it">Gemma 4 26B (14.4K/hari)</option>
+      </select>
+
+      <button type="button" class="primary-btn" id="searchBtn">🔍 Cari 20 Link Berita</button>
+      <div class="error" id="searchErrorBox"></div>
+    </div>
+
+    <!-- TAHAP 2: PILIH DARI 20 LINK & LIHAT ISI BERITA -->
+    <div class="card" id="linksSection" style="display: none;">
+      <h2>🔗 Tahap 2: Pilih Salah Satu Link Berita (<span id="linkCountLabel">0</span> Link)</h2>
+      <div class="subtitle">Klik link berita untuk mengambil isi artikelnya. Jika isi berita tidak bisa diambil, pilih link lain atau cari berita dengan tema lain.</div>
+
+      <div class="link-list" id="linksListContainer"></div>
+      <div class="status-note" id="fetchStatusBox"></div>
+      <div class="warn-box" id="unreadableBox" style="display: none;"></div>
+
+      <div id="loadedArticleBox" class="article-box" style="display: none;">
+        <h3 class="article-title" id="loadedHeadline"></h3>
+        <p class="article-body" id="loadedBody"></p>
+        <a class="article-source-link" id="loadedSourceLink" href="#" target="_blank" rel="noopener">Buka link sumber berita ↗</a>
+
+        <div class="grid-2">
+          <div>
+            <label for="sceneCount">Jumlah Adegan (Masing-masing 8 Detik)</label>
+            <select id="sceneCount">
+              <option value="3">3 Adegan (24 Detik)</option>
+              <option value="4" selected>4 Adegan (32 Detik)</option>
+              <option value="5">5 Adegan (40 Detik)</option>
+              <option value="6">6 Adegan (48 Detik)</option>
+            </select>
+          </div>
+          <div>
+            <label for="toneSelect">Gaya Bicara Vlog</label>
+            <select id="toneSelect">
+              <option value="santai, ekspresif, seperti ngobrol sama teman">Santai & Ekspresif</option>
+              <option value="heboh, antusias, dan penuh rasa penasaran">Heboh & Antusias</option>
+              <option value="gaya emak-emak rumahan yang kritis tapi lucu">Kritis & Lucu</option>
+              <option value="informatif, jelas, dan lugas">Informatif & Lugas</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="dasterInput">Model Daster Karakter Vlog</label>
+        <input type="text" id="dasterInput" value="daster batik rumahan motif bunga yang nyaman" />
+
+        <button type="button" class="success-btn" id="generateBtn">🎬 Buat Naskah & Prompt Vlog 8 Detik dari Berita Ini</button>
+        <div class="error" id="generateErrorBox"></div>
+      </div>
+    </div>
+
+    <!-- TAHAP 3: HASIL NASKAH & PROMPT 8 DETIK -->
+    <div class="card" id="resultSection" style="display: none;">
+      <h2>🎥 Hasil Naskah & Prompt Video Vlog (Per 8 Detik)</h2>
+      <div class="model-info" id="modelInfoBox"></div>
+      <button type="button" class="copy-all-btn" id="copyAllBtn">📋 Copy Semua Naskah Dialog (Untuk TTS)</button>
+      <div id="scenesContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var foundLinks = [];
+      var selectedLinkIndex = -1;
+      var currentArticle = null;
+      var latestScenes = [];
+
+      var searchBtn = document.getElementById('searchBtn');
+      var generateBtn = document.getElementById('generateBtn');
+      var copyAllBtn = document.getElementById('copyAllBtn');
+      var topicChips = document.getElementById('topicChips');
+      var linksListContainer = document.getElementById('linksListContainer');
+      var scenesContainer = document.getElementById('scenesContainer');
+
+      if (topicChips) {
+        topicChips.addEventListener('click', function (e) {
+          var chip = e.target && e.target.closest ? e.target.closest('.chip') : null;
+          if (chip) {
+            var qInput = document.getElementById('queryInput');
+            if (qInput) qInput.value = chip.getAttribute('data-topic') || '';
+          }
+        });
+      }
+
+      function renderLinks() {
+        var label = document.getElementById('linkCountLabel');
+        if (label) label.textContent = String(foundLinks.length);
+        if (!linksListContainer) return;
+
+        linksListContainer.innerHTML = foundLinks.map(function (item, idx) {
+          var isSelected = idx === selectedLinkIndex;
+          return (
+            '<div class="link-item ' + (isSelected ? 'selected' : '') + '" data-index="' + idx + '">' +
+              '<div class="link-main">' +
+                '<div class="link-num">#' + (idx + 1) + ' • ' + (item.source || 'Berita') + '</div>' +
+                '<div class="link-title">' + (item.title || 'Tanpa Judul') + '</div>' +
+                '<div class="link-url">' + (item.url || '') + '</div>' +
+              '</div>' +
+              '<span class="pick-tag">' + (isSelected ? '✅ Dipilih' : 'Ambil Isi') + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      if (searchBtn) {
+        searchBtn.addEventListener('click', async function () {
+          var qInput = document.getElementById('queryInput');
+          var mSelect = document.getElementById('modelSelect');
+          var errBox = document.getElementById('searchErrorBox');
+          var linksSection = document.getElementById('linksSection');
+          var loadedBox = document.getElementById('loadedArticleBox');
+          var warnBox = document.getElementById('unreadableBox');
+          var statusBox = document.getElementById('fetchStatusBox');
+          var resultSection = document.getElementById('resultSection');
+
+          var query = qInput ? qInput.value.trim() : '';
+          var model = mSelect ? mSelect.value : 'gemini-3.1-flash-lite';
+
+          if (errBox) errBox.textContent = '';
+          if (!query) {
+            if (errBox) errBox.textContent = 'Masukkan tema atau kata kunci berita dulu.';
+            return;
+          }
+
+          foundLinks = [];
+          selectedLinkIndex = -1;
+          currentArticle = null;
+
+          searchBtn.disabled = true;
+          searchBtn.textContent = '⏳ Mencari 20 link berita sesuai tema...';
+          if (linksSection) linksSection.style.display = 'none';
+          if (loadedBox) loadedBox.style.display = 'none';
+          if (warnBox) warnBox.style.display = 'none';
+          if (statusBox) statusBox.textContent = '';
+          if (resultSection) resultSection.style.display = 'none';
+
+          try {
+            var res = await fetch('/api/news-vlog', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                step: 'search',
+                query: query,
+                model: model
+              })
+            });
+
+            var rawText = await res.text();
+            var data;
+            try {
+              data = JSON.parse(rawText);
+            } catch (e) {
+              throw new Error('Balasan server tidak valid (' + res.status + '): ' + rawText.slice(0, 140));
+            }
+            if (!res.ok) {
+              throw new Error(data.error || 'Gagal mencari link berita');
+            }
+
+            foundLinks = Array.isArray(data.links) ? data.links.slice(0, 20) : [];
+            if (!foundLinks.length) {
+              throw new Error('Tidak ada link berita ditemukan untuk tema ini. Coba kata kunci lain.');
+            }
+
+            renderLinks();
+            if (linksSection) linksSection.style.display = 'block';
+          } catch (err) {
+            if (errBox) errBox.textContent = 'Error: ' + (err && err.message ? err.message : String(err));
+          } finally {
+            searchBtn.disabled = false;
+            searchBtn.textContent = '🔍 Cari 20 Link Berita';
+          }
+        });
+      }
+
+      if (linksListContainer) {
+        linksListContainer.addEventListener('click', async function (e) {
+          var itemEl = e.target && e.target.closest ? e.target.closest('.link-item') : null;
+          if (!itemEl) return;
+
+          var idx = Number(itemEl.getAttribute('data-index'));
+          if (isNaN(idx) || !foundLinks[idx]) return;
+
+          selectedLinkIndex = idx;
+          currentArticle = null;
+          renderLinks();
+
+          var chosen = foundLinks[idx];
+          var mSelect = document.getElementById('modelSelect');
+          var model = mSelect ? mSelect.value : 'gemini-3.1-flash-lite';
+          var statusBox = document.getElementById('fetchStatusBox');
+          var warnBox = document.getElementById('unreadableBox');
+          var loadedBox = document.getElementById('loadedArticleBox');
+          var resultSection = document.getElementById('resultSection');
+
+          if (warnBox) warnBox.style.display = 'none';
+          if (loadedBox) loadedBox.style.display = 'none';
+          if (resultSection) resultSection.style.display = 'none';
+          if (statusBox) statusBox.textContent = '⏳ Mengambil isi berita dari: ' + (chosen.url || '') + ' ...';
+
+          try {
+            var res = await fetch('/api/news-vlog', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                step: 'fetch_article',
+                url: chosen.url,
+                title: chosen.title,
+                model: model
+              })
+            });
+
+            var rawText = await res.text();
+            var data;
+            try {
+              data = JSON.parse(rawText);
+            } catch (e) {
+              throw new Error('Balasan server tidak valid (' + res.status + '): ' + rawText.slice(0, 140));
+            }
+            if (!res.ok) {
+              throw new Error(data.error || 'Gagal mengambil isi berita');
+            }
+
+            if (statusBox) statusBox.textContent = '';
+
+            if (!data.readable || !data.articleBody) {
+              if (warnBox) {
+                warnBox.textContent = '⚠️ ' + (data.message || 'Isi berita tidak bisa diambil dari tautan ini. Silakan pilih link berita lainnya atau ubah kata kunci untuk mencari berita lain.');
+                warnBox.style.display = 'block';
+              }
+              return;
+            }
+
+            currentArticle = {
+              headline: data.headline || chosen.title,
+              articleBody: data.articleBody,
+              url: chosen.url
+            };
+
+            var hEl = document.getElementById('loadedHeadline');
+            var bEl = document.getElementById('loadedBody');
+            var lEl = document.getElementById('loadedSourceLink');
+
+            if (hEl) hEl.textContent = currentArticle.headline;
+            if (bEl) bEl.textContent = currentArticle.articleBody;
+            if (lEl) {
+              lEl.href = currentArticle.url;
+              lEl.textContent = 'Buka sumber: ' + currentArticle.url + ' ↗';
+            }
+            if (loadedBox) loadedBox.style.display = 'block';
+          } catch (err) {
+            if (statusBox) statusBox.textContent = '';
+            if (warnBox) {
+              warnBox.textContent = '⚠️ Isi berita tidak bisa diambil (' + (err && err.message ? err.message : String(err)) + '). Silakan pilih link berita lainnya atau cari berita dengan tema lain.';
+              warnBox.style.display = 'block';
+            }
+          }
+        });
+      }
+
+      if (generateBtn) {
+        generateBtn.addEventListener('click', async function () {
+          var errBox = document.getElementById('generateErrorBox');
+          var resultSection = document.getElementById('resultSection');
+
+          if (errBox) errBox.textContent = '';
+          if (!currentArticle || !currentArticle.articleBody) {
+            if (errBox) errBox.textContent = 'Pilih link berita yang isi beritanya sudah tampil terlebih dahulu.';
+            return;
+          }
+
+          var sceneCountEl = document.getElementById('sceneCount');
+          var toneEl = document.getElementById('toneSelect');
+          var dasterEl = document.getElementById('dasterInput');
+          var modelEl = document.getElementById('modelSelect');
+
+          var sceneCount = sceneCountEl ? sceneCountEl.value : '4';
+          var tone = toneEl ? toneEl.value : 'santai, ekspresif, seperti ngobrol sama teman';
+          var dasterStyle = dasterEl ? dasterEl.value.trim() : 'daster batik rumahan motif bunga yang nyaman';
+          var model = modelEl ? modelEl.value : 'gemini-3.1-flash-lite';
+
+          generateBtn.disabled = true;
+          generateBtn.textContent = '⏳ Menyusun naskah & prompt adegan 8 detik...';
+          if (resultSection) resultSection.style.display = 'none';
+
+          try {
+            var res = await fetch('/api/news-vlog', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                step: 'generate',
+                headline: currentArticle.headline,
+                articleBody: currentArticle.articleBody,
+                url: currentArticle.url,
+                sceneCount: sceneCount,
+                tone: tone,
+                dasterStyle: dasterStyle,
+                model: model
+              })
+            });
+
+            var rawText = await res.text();
+            var data;
+            try {
+              data = JSON.parse(rawText);
+            } catch (e) {
+              throw new Error('Balasan server tidak valid (' + res.status + '): ' + rawText.slice(0, 140));
+            }
+            if (!res.ok) {
+              throw new Error(data.error || 'Gagal membuat naskah');
+            }
+
+            var mBox = document.getElementById('modelInfoBox');
+            if (mBox) {
+              mBox.textContent = 'Berita: ' + (data.headline || currentArticle.headline) + (data.usedModel ? (' • Model: ' + data.usedModel) : '');
+            }
+
+            latestScenes = Array.isArray(data.scenes) ? data.scenes : [];
+            if (scenesContainer) {
+              scenesContainer.innerHTML = latestScenes.map(function (scene, idx) {
+                return (
+                  '<div class="scene-card">' +
+                    '<div class="scene-header">' +
+                      '<span class="badge">Adegan ' + (scene.sceneNumber || (idx + 1)) + ' • ' + (scene.duration || '8 Detik') + '</span>' +
+                      '<span class="emotion-tag">🎭 ' + (scene.emotion || '') + '</span>' +
+                    '</div>' +
+                    '<div class="narration-box">"' + (scene.narration || '') + '"</div>' +
+                    '<div class="prompt-label">' +
+                      '<span>Prompt Video (8 Detik • Green Screen • Daster Vlog):</span>' +
+                      '<button type="button" class="copy-btn" data-idx="' + idx + '">Copy Prompt</button>' +
+                    '</div>' +
+                    '<div class="prompt-box" id="prompt-' + idx + '">' + (scene.videoPrompt || '') + '</div>' +
+                  '</div>'
+                );
+              }).join('');
+            }
+
+            if (resultSection) resultSection.style.display = 'block';
+          } catch (err) {
+            if (errBox) errBox.textContent = 'Error: ' + (err && err.message ? err.message : String(err));
+          } finally {
+            generateBtn.disabled = false;
+            generateBtn.textContent = '🎬 Buat Naskah & Prompt Vlog 8 Detik dari Berita Ini';
+          }
+        });
+      }
+
+      if (scenesContainer) {
+        scenesContainer.addEventListener('click', function (e) {
+          var btn = e.target && e.target.closest ? e.target.closest('.copy-btn') : null;
+          if (!btn) return;
+          var idx = btn.getAttribute('data-idx');
+          var el = document.getElementById('prompt-' + idx);
+          if (el && navigator.clipboard) {
+            navigator.clipboard.writeText(el.textContent || '');
+            var oldText = btn.textContent;
+            btn.textContent = '✅ Tersalin!';
+            setTimeout(function () { btn.textContent = oldText; }, 1500);
+          }
+        });
+      }
+
+      if (copyAllBtn) {
+        copyAllBtn.addEventListener('click', function () {
+          if (!latestScenes.length || !navigator.clipboard) return;
+          var fullText = latestScenes.map(function (s) { return s.narration; }).join(' ');
+          navigator.clipboard.writeText(fullText);
+          alert('Semua naskah dialog sudah tersalin! Siap ditempel ke Umar dan Izz TTS Web.');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
