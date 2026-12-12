@@ -73,6 +73,8 @@
       font-weight: 600;
       font-size: 15px;
       cursor: pointer;
+      position: relative;
+      z-index: 2;
     }
     .primary-btn:hover { background: #2563eb; }
     .primary-btn:disabled { background: #475569; cursor: not-allowed; }
@@ -174,20 +176,20 @@
       <h1>📰 Mesin Berita Populer → Prompt Vlog Daster (8 Detik)</h1>
       <div class="subtitle">Cari berita hangat, ubah otomatis jadi naskah vlog per 8 detik + prompt green screen siap generate.</div>
 
-      <label>Cari Topik / Berita Populer</label>
+      <label for="queryInput">Cari Topik / Berita Populer</label>
       <input type="text" id="queryInput" placeholder="Contoh: berita viral hari ini, harga emas, teknologi AI, sepak bola..." value="berita viral Indonesia hari ini" />
 
-      <div class="chips">
-        <span class="chip" onclick="setTopic('berita viral Indonesia hari ini')">🔥 Viral Hari Ini</span>
-        <span class="chip" onclick="setTopic('berita hiburan dan artis Indonesia terbaru')">🎬 Hiburan & Artis</span>
-        <span class="chip" onclick="setTopic('berita teknologi dan AI terbaru')">🤖 Teknologi & AI</span>
-        <span class="chip" onclick="setTopic('berita ekonomi dan harga pangan hari ini')">💰 Ekonomi & Harga</span>
-        <span class="chip" onclick="setTopic('berita unik dan fakta menarik dunia')">✨ Fakta Unik</span>
+      <div class="chips" id="topicChips">
+        <button type="button" class="chip" data-topic="berita viral Indonesia hari ini">🔥 Viral Hari Ini</button>
+        <button type="button" class="chip" data-topic="berita hiburan dan artis Indonesia terbaru">🎬 Hiburan & Artis</button>
+        <button type="button" class="chip" data-topic="berita teknologi dan AI terbaru">🤖 Teknologi & AI</button>
+        <button type="button" class="chip" data-topic="berita ekonomi dan harga pangan hari ini">💰 Ekonomi & Harga</button>
+        <button type="button" class="chip" data-topic="berita unik dan fakta menarik dunia">✨ Fakta Unik</button>
       </div>
 
       <div class="grid-2">
         <div>
-          <label>Jumlah Adegan (Masing-masing 8 Detik)</label>
+          <label for="sceneCount">Jumlah Adegan (Masing-masing 8 Detik)</label>
           <select id="sceneCount">
             <option value="3">3 Adegan (24 Detik)</option>
             <option value="4" selected>4 Adegan (32 Detik)</option>
@@ -196,7 +198,7 @@
           </select>
         </div>
         <div>
-          <label>Gaya Bicara Vlog</label>
+          <label for="toneSelect">Gaya Bicara Vlog</label>
           <select id="toneSelect">
             <option value="santai, ekspresif, seperti ngobrol sama teman">Santai & Ekspresif</option>
             <option value="heboh, antusias, dan penuh rasa penasaran">Heboh & Antusias</option>
@@ -206,11 +208,134 @@
         </div>
       </div>
 
-      <label>Model Daster Karakter Vlog</label>
+      <label for="dasterInput">Model Daster Karakter Vlog</label>
       <input type="text" id="dasterInput" value="daster batik rumahan motif bunga yang nyaman" />
 
-      <button class="primary-btn" id="searchBtn" onclick="searchAndGenerate()">🔍 Cari Berita & Buat Prompt 8 Detik</button>
+      <button type="button" class="primary-btn" id="searchBtn">🔍 Cari Berita & Buat Prompt 8 Detik</button>
       <div class="error" id="errorBox"></div>
     </div>
 
-    <div class="card" id="resultSection" style="display: none
+    <div class="card" id="resultSection" style="display: none;">
+      <div class="article-box">
+        <h2 class="article-title" id="headlineText"></h2>
+        <p class="article-summary" id="summaryText"></p>
+        <div class="sources" id="sourcesBox"></div>
+      </div>
+
+      <button type="button" class="copy-all-btn" id="copyAllBtn">📋 Copy Semua Naskah Dialog (Untuk TTS)</button>
+      <div id="scenesContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let latestScenes = [];
+
+      const searchBtn = document.getElementById('searchBtn');
+      const copyAllBtn = document.getElementById('copyAllBtn');
+      const topicChips = document.getElementById('topicChips');
+      const scenesContainer = document.getElementById('scenesContainer');
+
+      topicChips.addEventListener('click', function (e) {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        document.getElementById('queryInput').value = chip.getAttribute('data-topic') || '';
+      });
+
+      searchBtn.addEventListener('click', searchAndGenerate);
+      copyAllBtn.addEventListener('click', copyFullScript);
+
+      scenesContainer.addEventListener('click', function (e) {
+        const btn = e.target.closest('.copy-btn');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-idx'));
+        const promptEl = document.getElementById('prompt-' + idx);
+        if (!promptEl) return;
+        navigator.clipboard.writeText(promptEl.textContent || '');
+        const old = btn.textContent;
+        btn.textContent = '✅ Tersalin!';
+        setTimeout(() => { btn.textContent = old; }, 1500);
+      });
+
+      async function searchAndGenerate() {
+        const query = document.getElementById('queryInput').value.trim();
+        const sceneCount = document.getElementById('sceneCount').value;
+        const tone = document.getElementById('toneSelect').value;
+        const dasterStyle = document.getElementById('dasterInput').value.trim();
+
+        const errorBox = document.getElementById('errorBox');
+        const resultSection = document.getElementById('resultSection');
+
+        errorBox.textContent = '';
+        if (!query) {
+          errorBox.textContent = 'Masukkan topik atau kata kunci berita dulu.';
+          return;
+        }
+
+        searchBtn.disabled = true;
+        searchBtn.textContent = '⏳ Mencari berita & menyusun adegan 8 detik...';
+        resultSection.style.display = 'none';
+
+        try {
+          const res = await fetch('/api/news_vlog', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query, sceneCount, tone, dasterStyle })
+          });
+
+          const rawText = await res.text();
+          let data;
+          try {
+            data = JSON.parse(rawText);
+          } catch {
+            throw new Error(`Balasan server tidak valid (${res.status}): ${rawText.slice(0, 140)}`);
+          }
+          if (!res.ok) throw new Error(data.error || 'Gagal memproses berita');
+
+          document.getElementById('headlineText').textContent = data.headline || 'Berita Ditemukan';
+          document.getElementById('summaryText').textContent = data.sourceSummary || '';
+
+          const sourcesBox = document.getElementById('sourcesBox');
+          if (Array.isArray(data.sources) && data.sources.length) {
+            sourcesBox.innerHTML = 'Sumber: ' + data.sources
+              .map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.title}</a>`)
+              .join('');
+          } else {
+            sourcesBox.innerHTML = '';
+          }
+
+          latestScenes = Array.isArray(data.scenes) ? data.scenes : [];
+          scenesContainer.innerHTML = latestScenes.map((scene, idx) => `
+            <div class="scene-card">
+              <div class="scene-header">
+                <span class="badge">Adegan ${scene.sceneNumber || idx + 1} • ${scene.duration || '8 Detik'}</span>
+                <span class="emotion-tag">🎭 ${scene.emotion || ''}</span>
+              </div>
+              <div class="narration-box">"${scene.narration || ''}"</div>
+              <div class="prompt-label">
+                <span>Prompt Video (8 Detik • Green Screen • Daster Vlog):</span>
+                <button type="button" class="copy-btn" data-idx="${idx}">Copy Prompt</button>
+              </div>
+              <div class="prompt-box" id="prompt-${idx}">${scene.videoPrompt || ''}</div>
+            </div>
+          `).join('');
+
+          resultSection.style.display = 'block';
+        } catch (err) {
+          errorBox.textContent = 'Error: ' + err.message;
+        } finally {
+          searchBtn.disabled = false;
+          searchBtn.textContent = '🔍 Cari Berita & Buat Prompt 8 Detik';
+        }
+      }
+
+      function copyFullScript() {
+        if (!latestScenes.length) return;
+        const fullText = latestScenes.map(s => s.narration).join(' ');
+        navigator.clipboard.writeText(fullText);
+        alert('Semua naskah dialog sudah tersalin! Siap ditempel ke Umar dan Izz TTS Web.');
+      }
+    })();
+  </script>
+</body>
+</html>
