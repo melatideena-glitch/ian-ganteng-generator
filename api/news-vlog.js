@@ -1,3 +1,9 @@
+const ALLOWED_MODELS = new Set([
+  'gemini-3.1-flash-lite',
+  'gemini-3-flash',
+  'gemini-3.5-flash-lite'
+]);
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -13,9 +19,11 @@ export default async function handler(req, res) {
       query = 'berita viral Indonesia hari ini',
       sceneCount = 4,
       tone = 'santai, ekspresif, seperti ngobrol sama teman',
-      dasterStyle = 'daster batik rumahan motif bunga yang nyaman'
+      dasterStyle = 'daster batik rumahan motif bunga yang nyaman',
+      model = 'gemini-3.1-flash-lite'
     } = req.body || {};
 
+    const selectedModel = ALLOWED_MODELS.has(model) ? model : 'gemini-3.1-flash-lite';
     const totalScenes = Math.min(Math.max(Number(sceneCount) || 4, 2), 8);
 
     const prompt = `Kamu adalah asisten riset berita dan sutradara konten video pendek (Reels/Shorts/TikTok).
@@ -48,7 +56,7 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
 }`;
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -73,8 +81,10 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
     }
 
     if (!response.ok) {
+      const reason = data.error?.details?.[0]?.reason || '';
+      const baseMsg = data.error?.message || 'Gagal memanggil Gemini API';
       return res.status(response.status).json({
-        error: data.error?.message || 'Gagal memanggil Gemini API'
+        error: reason ? `${baseMsg} (${reason})` : baseMsg
       });
     }
 
@@ -110,6 +120,7 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
 
     return res.status(200).json({
       ...parsed,
+      usedModel: selectedModel,
       sources
     });
   } catch (err) {
