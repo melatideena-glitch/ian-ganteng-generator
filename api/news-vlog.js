@@ -4,6 +4,24 @@ const ALLOWED_MODELS = new Set([
   'gemini-3.5-flash-lite'
 ]);
 
+function extractJson(rawText) {
+  const cleaned = rawText
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (!match) {
+      throw new Error('Format hasil dari AI tidak terbaca sebagai JSON. Coba klik lagi.');
+    }
+    return JSON.parse(match[0]);
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -15,34 +33,61 @@ export default async function handler(req, res) {
   }
 
   try {
-    const {
-      query = 'berita viral Indonesia hari ini',
-      sceneCount = 4,
-      tone = 'santai, ekspresif, seperti ngobrol sama teman',
-      dasterStyle = 'daster batik rumahan motif bunga yang nyaman',
-      model = 'gemini-3.1-flash-lite'
-    } = req.body || {};
+    const body = req.body || {};
+    const step = body.step || 'search';
+    const selectedModel = ALLOWED_MODELS.has(body.model) ? body.model : 'gemini-3.1-flash-lite';
 
-    const selectedModel = ALLOWED_MODELS.has(model) ? model : 'gemini-3.1-flash-lite';
-    const totalScenes = Math.min(Math.max(Number(sceneCount) || 4, 2), 8);
+    let prompt = '';
+    let useSearch = true;
 
-    const prompt = `Kamu adalah asisten riset berita dan sutradara konten video pendek (Reels/Shorts/TikTok).
+    if (step === 'search') {
+      const query = (body.query || 'berita viral Indonesia hari ini').trim();
+      prompt = `Kamu adalah mesin pencari berita populer Indonesia.
+Gunakan Google Search untuk mencari 4 berita paling hangat, populer, dan terpercaya hari ini terkait kata kunci: "${query}".
+
+Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktur persis seperti ini:
+{
+  "articles": [
+    {
+      "title": "Judul berita yang jelas dan akurat",
+      "snippet": "Ringkasan isi berita dalam 2-3 kalimat padat dan informatif",
+      "sourceName": "Nama media/sumber berita",
+      "publishedHint": "Konteks waktu berita (misal: Hari ini / Terbaru)"
+    }
+  ]
+}`;
+    } else if (step === 'generate') {
+      const articleTitle = (body.articleTitle || '').trim();
+      const articleSnippet = (body.articleSnippet || '').trim();
+      const totalScenes = Math.min(Math.max(Number(body.sceneCount) || 4, 2), 8);
+      const tone = body.tone || 'santai, ekspresif, seperti ngobrol sama teman';
+      const dasterStyle = body.dasterStyle || 'daster batik rumahan motif bunga yang nyaman';
+      useSearch = false;
+
+      if (!articleTitle) {
+        return res.status(400).json({ error: 'Pilih salah satu berita terlebih dahulu sebelum generate.' });
+      }
+
+      prompt = `Kamu adalah penulis naskah video pendek (Reels/Shorts/TikTok) dan sutradara visual AI.
+
+Berdasarkan berita pilihan berikut:
+- Judul Berita: "${articleTitle}"
+- Ringkasan Isi Berita: "${articleSnippet}"
 
 Tugasmu:
-1. Gunakan Google Search untuk mencari 1 berita paling populer/hangat dan terpercaya terkait kata kunci: "${query}".
-2. Rangkum isi artikel berita tersebut secara akurat (judul berita, sumber/konteks waktu, dan poin-poin faktualnya).
-3. Ubah berita tersebut menjadi naskah video vlog vertikal (9:16) yang dibagi menjadi TEPAT ${totalScenes} adegan.
-4. Setiap adegan berdurasi TEPAT 8 detik (sekitar 15-22 kata dialog bahasa Indonesia per adegan agar pas diucapkan natural dalam 8 detik).
-5. Gaya pembawaan dialog: ${tone}.
-6. Untuk SETIAP adegan, buatkan juga prompt video dalam Bahasa Inggris (siap pakai untuk Google Flow / Veo) yang menggambarkan:
+1. Susun ringkasan lengkap artikel berita tersebut (3-4 kalimat informatif).
+2. Ubah berita tersebut menjadi naskah video vlog vertikal (9:16) yang dibagi menjadi TEPAT ${totalScenes} adegan.
+3. Setiap adegan berdurasi TEPAT 8 detik (sekitar 15-22 kata dialog bahasa Indonesia per adegan agar pas diucapkan natural dalam 8 detik).
+4. Gaya pembawaan dialog: ${tone}.
+5. Untuk SETIAP adegan, buatkan juga prompt video dalam Bahasa Inggris (siap pakai untuk Google Flow / Veo) yang menggambarkan:
    - Karakter konsisten: A charismatic Indonesian woman in her late 20s wearing a ${dasterStyle}, holding a smartphone or talking directly to the camera in a casual front-facing vlog style.
    - Latar belakang: Solid bright chroma-key green screen background (#00FF00) with clean, even studio lighting and no background clutter.
    - Ekspresi & gestur tangan menyesuaikan isi dialog di adegan tersebut (misal: terkejut, antusias, menggelengkan kepala, menunjuk ke samping, tersenyum).
    - Kualitas visual: Photorealistic live-action footage, 9:16 vertical aspect ratio, natural skin texture, crisp focus, NO overlaid text, NO subtitles, NO watermarks, NO UI icons.
 
-Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) dengan struktur persis seperti ini:
+Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktur persis seperti ini:
 {
-  "headline": "Judul berita yang ditemukan",
+  "headline": "${articleTitle.replace(/"/g, '\\"')}",
   "sourceSummary": "Ringkasan lengkap inti artikel berita (3-4 kalimat)",
   "scenes": [
     {
@@ -54,19 +99,27 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
     }
   ]
 }`;
+    } else {
+      return res.status(400).json({ error: 'Parameter step tidak valid.' });
+    }
+
+    const apiPayload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.7
+      }
+    };
+
+    if (useSearch) {
+      apiPayload.tools = [{ google_search: {} }];
+    }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`,
+      `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){selectedModel}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }],
-          generationConfig: {
-            temperature: 0.7
-          }
-        })
+        body: JSON.stringify(apiPayload)
       }
     );
 
@@ -90,27 +143,11 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
 
     const parts = data.candidates?.[0]?.content?.parts || [];
     const rawText = parts.map(p => p.text || '').join('').trim();
-
     if (!rawText) {
       return res.status(500).json({ error: 'Respons kosong dari Gemini API.' });
     }
 
-    const cleanedJson = rawText
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .trim();
-
-    let parsed;
-    try {
-      parsed = JSON.parse(cleanedJson);
-    } catch {
-      const jsonMatch = cleanedJson.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        return res.status(500).json({ error: 'Format hasil tidak terbaca sebagai JSON. Coba klik cari lagi.' });
-      }
-      parsed = JSON.parse(jsonMatch[0]);
-    }
+    const parsed = extractJson(rawText);
 
     const groundingChunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
     const sources = groundingChunks
