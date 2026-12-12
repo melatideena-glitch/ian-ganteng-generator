@@ -1,6 +1,8 @@
 const ALLOWED_MODELS = new Set([
   'gemini-3.1-flash-lite',
   'gemini-3-flash',
+  'gemma-4-31b-it',
+  'gemma-4-26b-it',
   'gemini-3.5-flash-lite'
 ]);
 
@@ -40,24 +42,27 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const step = body.step || 'search';
     const selectedModel = ALLOWED_MODELS.has(body.model) ? body.model : 'gemini-3.1-flash-lite';
+    const isGemma = selectedModel.startsWith('gemma-');
+    const useSearch = Boolean(body.useSearch) && step === 'search' && !isGemma;
 
     let prompt = '';
-    let useSearch = true;
 
     if (step === 'search') {
       const query = (body.query || 'berita viral Indonesia hari ini').trim();
       prompt = [
-        'Kamu adalah mesin pencari berita populer Indonesia.',
-        'Gunakan Google Search untuk mencari 4 berita paling hangat, populer, dan terpercaya hari ini terkait kata kunci: "' + query + '".',
+        'Kamu adalah kurator berita dan ide konten viral Indonesia.',
+        useSearch
+          ? 'Gunakan Google Search untuk mencari 4 berita paling hangat, populer, dan terpercaya terkait kata kunci: "' + query + '".'
+          : 'Buatkan 4 ide topik berita/pembahasan hangat yang paling relevan, realistis, dan menarik bagi penonton Indonesia terkait kata kunci: "' + query + '".',
         '',
         'Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktur persis seperti ini:',
         '{',
         '  "articles": [',
         '    {',
-        '      "title": "Judul berita yang jelas dan akurat",',
+        '      "title": "Judul berita / topik yang menarik dan jelas",',
         '      "snippet": "Ringkasan isi berita dalam 2-3 kalimat padat dan informatif",',
-        '      "sourceName": "Nama media/sumber berita",',
-        '      "publishedHint": "Konteks waktu berita (misal: Hari ini / Terbaru)"',
+        '      "sourceName": "Kategori / Sumber Berita",',
+        '      "publishedHint": "Terkini"',
         '    }',
         '  ]',
         '}'
@@ -68,7 +73,6 @@ export default async function handler(req, res) {
       const totalScenes = Math.min(Math.max(Number(body.sceneCount) || 4, 2), 8);
       const tone = body.tone || 'santai, ekspresif, seperti ngobrol sama teman';
       const dasterStyle = body.dasterStyle || 'daster batik rumahan motif bunga yang nyaman';
-      useSearch = false;
 
       if (!articleTitle) {
         return res.status(400).json({ error: 'Pilih salah satu berita terlebih dahulu sebelum generate.' });
