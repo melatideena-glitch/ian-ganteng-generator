@@ -73,12 +73,11 @@
       font-weight: 600;
       font-size: 15px;
       cursor: pointer;
-      position: relative;
-      z-index: 2;
+      display: block;
     }
     .primary-btn:hover { background: #2563eb; }
     .primary-btn:disabled { background: #475569; cursor: not-allowed; }
-    .error { color: #f87171; font-size: 13px; margin-top: 12px; }
+    .error { color: #f87171; font-size: 13px; margin-top: 12px; white-space: pre-wrap; }
 
     .article-box {
       background: #0f172a;
@@ -91,6 +90,7 @@
     .article-summary { font-size: 14px; line-height: 1.6; color: #e2e8f0; margin: 0; }
     .sources { margin-top: 10px; font-size: 12px; color: #94a3b8; }
     .sources a { color: #60a5fa; text-decoration: none; margin-right: 12px; }
+    .model-info { margin-top: 8px; font-size: 12px; color: #94a3b8; }
 
     .scene-card {
       background: #0f172a;
@@ -208,10 +208,22 @@
         </div>
       </div>
 
-      <label for="dasterInput">Model Daster Karakter Vlog</label>
-      <input type="text" id="dasterInput" value="daster batik rumahan motif bunga yang nyaman" />
+      <div class="grid-2">
+        <div>
+          <label for="dasterInput">Model Daster Karakter Vlog</label>
+          <input type="text" id="dasterInput" value="daster batik rumahan motif bunga yang nyaman" />
+        </div>
+        <div>
+          <label for="modelSelect">Model Generate</label>
+          <select id="modelSelect">
+            <option value="gemini-3.1-flash-lite" selected>Gemini 3.1 Flash Lite (500/hari)</option>
+            <option value="gemini-3-flash">Gemini 3 Flash (20/hari)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
+          </select>
+        </div>
+      </div>
 
-      <button type="button" class="primary-btn" id="searchBtn">🔍 Cari Berita & Buat Prompt 8 Detik</button>
+      <button type="button" class="primary-btn" id="searchBtn" onclick="window.__runNewsVlog && window.__runNewsVlog()">🔍 Cari Berita & Buat Prompt 8 Detik</button>
       <div class="error" id="errorBox"></div>
     </div>
 
@@ -220,6 +232,7 @@
         <h2 class="article-title" id="headlineText"></h2>
         <p class="article-summary" id="summaryText"></p>
         <div class="sources" id="sourcesBox"></div>
+        <div class="model-info" id="modelInfoBox"></div>
       </div>
 
       <button type="button" class="copy-all-btn" id="copyAllBtn">📋 Copy Semua Naskah Dialog (Untuk TTS)</button>
@@ -228,114 +241,85 @@
   </div>
 
   <script>
+    window.addEventListener('error', function (ev) {
+      const errBox = document.getElementById('errorBox');
+      if (errBox) {
+        errBox.textContent = 'JS Error: ' + (ev.message || 'Terjadi kesalahan skrip');
+      }
+    });
+
     (function () {
       let latestScenes = [];
+      let isLoading = false;
 
       const searchBtn = document.getElementById('searchBtn');
       const copyAllBtn = document.getElementById('copyAllBtn');
       const topicChips = document.getElementById('topicChips');
       const scenesContainer = document.getElementById('scenesContainer');
 
-      topicChips.addEventListener('click', function (e) {
-        const chip = e.target.closest('.chip');
-        if (!chip) return;
-        document.getElementById('queryInput').value = chip.getAttribute('data-topic') || '';
-      });
+      if (topicChips) {
+        topicChips.addEventListener('click', function (e) {
+          const chip = e.target.closest('.chip');
+          if (!chip) return;
+          const input = document.getElementById('queryInput');
+          if (input) input.value = chip.getAttribute('data-topic') || '';
+        });
+      }
 
-      searchBtn.addEventListener('click', searchAndGenerate);
-      copyAllBtn.addEventListener('click', copyFullScript);
+      if (copyAllBtn) {
+        copyAllBtn.addEventListener('click', copyFullScript);
+      }
 
-      scenesContainer.addEventListener('click', function (e) {
-        const btn = e.target.closest('.copy-btn');
-        if (!btn) return;
-        const idx = Number(btn.getAttribute('data-idx'));
-        const promptEl = document.getElementById('prompt-' + idx);
-        if (!promptEl) return;
-        navigator.clipboard.writeText(promptEl.textContent || '');
-        const old = btn.textContent;
-        btn.textContent = '✅ Tersalin!';
-        setTimeout(() => { btn.textContent = old; }, 1500);
-      });
+      if (scenesContainer) {
+        scenesContainer.addEventListener('click', function (e) {
+          const btn = e.target.closest('.copy-btn');
+          if (!btn) return;
+          const idx = Number(btn.getAttribute('data-idx'));
+          const promptEl = document.getElementById('prompt-' + idx);
+          if (!promptEl) return;
+          navigator.clipboard.writeText(promptEl.textContent || '');
+          const old = btn.textContent;
+          btn.textContent = '✅ Tersalin!';
+          setTimeout(function () { btn.textContent = old; }, 1500);
+        });
+      }
 
       async function searchAndGenerate() {
-        const query = document.getElementById('queryInput').value.trim();
-        const sceneCount = document.getElementById('sceneCount').value;
-        const tone = document.getElementById('toneSelect').value;
-        const dasterStyle = document.getElementById('dasterInput').value.trim();
+        if (isLoading) return;
+        isLoading = true;
 
+        const queryEl = document.getElementById('queryInput');
+        const sceneCountEl = document.getElementById('sceneCount');
+        const toneEl = document.getElementById('toneSelect');
+        const dasterEl = document.getElementById('dasterInput');
+        const modelEl = document.getElementById('modelSelect');
         const errorBox = document.getElementById('errorBox');
         const resultSection = document.getElementById('resultSection');
 
-        errorBox.textContent = '';
+        const query = queryEl ? queryEl.value.trim() : '';
+        const sceneCount = sceneCountEl ? sceneCountEl.value : '4';
+        const tone = toneEl ? toneEl.value : 'santai, ekspresif, seperti ngobrol sama teman';
+        const dasterStyle = dasterEl ? dasterEl.value.trim() : 'daster batik rumahan motif bunga yang nyaman';
+        const model = modelEl ? modelEl.value : 'gemini-3.1-flash-lite';
+
+        if (errorBox) errorBox.textContent = '';
         if (!query) {
-          errorBox.textContent = 'Masukkan topik atau kata kunci berita dulu.';
+          if (errorBox) errorBox.textContent = 'Masukkan topik atau kata kunci berita dulu.';
+          isLoading = false;
           return;
         }
 
-        searchBtn.disabled = true;
-        searchBtn.textContent = '⏳ Mencari berita & menyusun adegan 8 detik...';
-        resultSection.style.display = 'none';
+        if (searchBtn) {
+          searchBtn.disabled = true;
+          searchBtn.textContent = '⏳ Mencari berita & menyusun adegan 8 detik...';
+        }
+        if (resultSection) resultSection.style.display = 'none';
 
         try {
           const res = await fetch('/api/news-vlog', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query, sceneCount, tone, dasterStyle })
-          });
-
-          const rawText = await res.text();
-          let data;
-          try {
-            data = JSON.parse(rawText);
-          } catch {
-            throw new Error(`Balasan server tidak valid (${res.status}): ${rawText.slice(0, 140)}`);
-          }
-          if (!res.ok) throw new Error(data.error || 'Gagal memproses berita');
-
-          document.getElementById('headlineText').textContent = data.headline || 'Berita Ditemukan';
-          document.getElementById('summaryText').textContent = data.sourceSummary || '';
-
-          const sourcesBox = document.getElementById('sourcesBox');
-          if (Array.isArray(data.sources) && data.sources.length) {
-            sourcesBox.innerHTML = 'Sumber: ' + data.sources
-              .map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.title}</a>`)
-              .join('');
-          } else {
-            sourcesBox.innerHTML = '';
-          }
-
-          latestScenes = Array.isArray(data.scenes) ? data.scenes : [];
-          scenesContainer.innerHTML = latestScenes.map((scene, idx) => `
-            <div class="scene-card">
-              <div class="scene-header">
-                <span class="badge">Adegan ${scene.sceneNumber || idx + 1} • ${scene.duration || '8 Detik'}</span>
-                <span class="emotion-tag">🎭 ${scene.emotion || ''}</span>
-              </div>
-              <div class="narration-box">"${scene.narration || ''}"</div>
-              <div class="prompt-label">
-                <span>Prompt Video (8 Detik • Green Screen • Daster Vlog):</span>
-                <button type="button" class="copy-btn" data-idx="${idx}">Copy Prompt</button>
-              </div>
-              <div class="prompt-box" id="prompt-${idx}">${scene.videoPrompt || ''}</div>
-            </div>
-          `).join('');
-
-          resultSection.style.display = 'block';
-        } catch (err) {
-          errorBox.textContent = 'Error: ' + err.message;
-        } finally {
-          searchBtn.disabled = false;
-          searchBtn.textContent = '🔍 Cari Berita & Buat Prompt 8 Detik';
-        }
-      }
-
-      function copyFullScript() {
-        if (!latestScenes.length) return;
-        const fullText = latestScenes.map(s => s.narration).join(' ');
-        navigator.clipboard.writeText(fullText);
-        alert('Semua naskah dialog sudah tersalin! Siap ditempel ke Umar dan Izz TTS Web.');
-      }
-    })();
-  </script>
-</body>
-</html>
+            body: JSON.stringify({
+              query: query,
+              sceneCount: sceneCount,
+              tone: tone,
