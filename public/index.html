@@ -240,12 +240,24 @@
         <button type="button" class="chip" data-topic="berita unik dan fakta menarik dunia">✨ Fakta Unik</button>
       </div>
 
-      <label for="modelSelect">Model Generate</label>
-      <select id="modelSelect">
-        <option value="gemini-3.1-flash-lite" selected>Gemini 3.1 Flash Lite (500/hari)</option>
-        <option value="gemini-3-flash">Gemini 3 Flash (20/hari)</option>
-        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
-      </select>
+      <div class="grid-2">
+        <div>
+          <label for="modelSelect">Model Generate</label>
+          <select id="modelSelect">
+            <option value="gemini-3.1-flash-lite" selected>Gemini 3.1 Flash Lite (500/hari)</option>
+            <option value="gemini-3-flash">Gemini 3 Flash (20/hari)</option>
+            <option value="gemma-4-31b-it">Gemma 4 31B (14.4K/hari)</option>
+            <option value="gemma-4-26b-it">Gemma 4 26B (14.4K/hari)</option>
+          </select>
+        </div>
+        <div>
+          <label for="searchModeSelect">Mode Pencarian</label>
+          <select id="searchModeSelect">
+            <option value="false" selected>Mode Hemat Kuota (Tanpa Google Search)</option>
+            <option value="true">Mode Live Google Search</option>
+          </select>
+        </div>
+      </div>
 
       <button type="button" class="primary-btn" id="searchBtn">🔍 Cari Berita</button>
       <div class="error" id="searchErrorBox"></div>
@@ -351,12 +363,14 @@
         searchBtn.addEventListener('click', async function () {
           var qInput = document.getElementById('queryInput');
           var mSelect = document.getElementById('modelSelect');
+          var sModeSelect = document.getElementById('searchModeSelect');
           var errBox = document.getElementById('searchErrorBox');
           var selectSection = document.getElementById('selectNewsSection');
           var resultSection = document.getElementById('resultSection');
 
           var query = qInput ? qInput.value.trim() : '';
           var model = mSelect ? mSelect.value : 'gemini-3.1-flash-lite';
+          var useSearch = sModeSelect ? (sModeSelect.value === 'true') : false;
 
           if (errBox) errBox.textContent = '';
           if (!query) {
@@ -365,7 +379,7 @@
           }
 
           searchBtn.disabled = true;
-          searchBtn.textContent = '⏳ Sedang mencari berita populer...';
+          searchBtn.textContent = '⏳ Sedang mencari berita...';
           if (selectSection) selectSection.style.display = 'none';
           if (resultSection) resultSection.style.display = 'none';
 
@@ -376,7 +390,8 @@
               body: JSON.stringify({
                 step: 'search',
                 query: query,
-                model: model
+                model: model,
+                useSearch: useSearch
               })
             });
 
