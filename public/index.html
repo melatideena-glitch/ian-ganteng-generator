@@ -259,7 +259,13 @@
           body: JSON.stringify({ query, sceneCount, tone, dasterStyle })
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`Balasan server tidak valid (${res.status}): ${rawText.slice(0, 120)}`);
+        }
         if (!res.ok) throw new Error(data.error || 'Gagal memproses berita');
 
         document.getElementById('headlineText').textContent = data.headline || 'Berita Ditemukan';
