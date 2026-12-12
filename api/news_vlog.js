@@ -62,7 +62,16 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
       }
     );
 
-    const data = await response.json();
+    const rawBody = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawBody);
+    } catch {
+      return res.status(response.status || 500).json({
+        error: `Respons bukan JSON dari Gemini API: ${rawBody.slice(0, 140)}`
+      });
+    }
+
     if (!response.ok) {
       return res.status(response.status).json({
         error: data.error?.message || 'Gagal memanggil Gemini API'
@@ -76,7 +85,6 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
       return res.status(500).json({ error: 'Respons kosong dari Gemini API.' });
     }
 
-    // Bersihkan pembungkus markdown jika model menyertakannya
     const cleanedJson = rawText
       .replace(/^```json\s*/i, '')
       .replace(/^```\s*/i, '')
@@ -94,7 +102,6 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown \`\`\`json) den
       parsed = JSON.parse(jsonMatch[0]);
     }
 
-    // Ambil link sumber berita dari metadata Google Search grounding jika tersedia
     const groundingChunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
     const sources = groundingChunks
       .filter(c => c.web?.uri)
