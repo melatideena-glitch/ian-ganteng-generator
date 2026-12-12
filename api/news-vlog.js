@@ -42,20 +42,19 @@ export default async function handler(req, res) {
 
     if (step === 'search') {
       const query = (body.query || 'berita viral Indonesia hari ini').trim();
-      prompt = `Kamu adalah mesin pencari berita populer Indonesia.
-Gunakan Google Search untuk mencari 4 berita paling hangat, populer, dan terpercaya hari ini terkait kata kunci: "${query}".
-
-Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktur persis seperti ini:
-{
-  "articles": [
-    {
-      "title": "Judul berita yang jelas dan akurat",
-      "snippet": "Ringkasan isi berita dalam 2-3 kalimat padat dan informatif",
-      "sourceName": "Nama media/sumber berita",
-      "publishedHint": "Konteks waktu berita (misal: Hari ini / Terbaru)"
-    }
-  ]
-}`;
+      prompt = 'Kamu adalah mesin pencari berita populer Indonesia.\n' +
+        'Gunakan Google Search untuk mencari 4 berita paling hangat, populer, dan terpercaya hari ini terkait kata kunci: "' + query + '".\n\n' +
+        'Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktur persis seperti ini:\n' +
+        '{\n' +
+        '  "articles": [\n' +
+        '    {\n' +
+        '      "title": "Judul berita yang jelas dan akurat",\n' +
+        '      "snippet": "Ringkasan isi berita dalam 2-3 kalimat padat dan informatif",\n' +
+        '      "sourceName": "Nama media/sumber berita",\n' +
+        '      "publishedHint": "Konteks waktu berita (misal: Hari ini / Terbaru)"\n' +
+        '    }\n' +
+        '  ]\n' +
+        '}';
     } else if (step === 'generate') {
       const articleTitle = (body.articleTitle || '').trim();
       const articleSnippet = (body.articleSnippet || '').trim();
@@ -68,37 +67,34 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktu
         return res.status(400).json({ error: 'Pilih salah satu berita terlebih dahulu sebelum generate.' });
       }
 
-      prompt = `Kamu adalah penulis naskah video pendek (Reels/Shorts/TikTok) dan sutradara visual AI.
-
-Berdasarkan berita pilihan berikut:
-- Judul Berita: "${articleTitle}"
-- Ringkasan Isi Berita: "${articleSnippet}"
-
-Tugasmu:
-1. Susun ringkasan lengkap artikel berita tersebut (3-4 kalimat informatif).
-2. Ubah berita tersebut menjadi naskah video vlog vertikal (9:16) yang dibagi menjadi TEPAT ${totalScenes} adegan.
-3. Setiap adegan berdurasi TEPAT 8 detik (sekitar 15-22 kata dialog bahasa Indonesia per adegan agar pas diucapkan natural dalam 8 detik).
-4. Gaya pembawaan dialog: ${tone}.
-5. Untuk SETIAP adegan, buatkan juga prompt video dalam Bahasa Inggris (siap pakai untuk Google Flow / Veo) yang menggambarkan:
-   - Karakter konsisten: A charismatic Indonesian woman in her late 20s wearing a ${dasterStyle}, holding a smartphone or talking directly to the camera in a casual front-facing vlog style.
-   - Latar belakang: Solid bright chroma-key green screen background (#00FF00) with clean, even studio lighting and no background clutter.
-   - Ekspresi & gestur tangan menyesuaikan isi dialog di adegan tersebut (misal: terkejut, antusias, menggelengkan kepala, menunjuk ke samping, tersenyum).
-   - Kualitas visual: Photorealistic live-action footage, 9:16 vertical aspect ratio, natural skin texture, crisp focus, NO overlaid text, NO subtitles, NO watermarks, NO UI icons.
-
-Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktur persis seperti ini:
-{
-  "headline": "${articleTitle.replace(/"/g, '\\"')}",
-  "sourceSummary": "Ringkasan lengkap inti artikel berita (3-4 kalimat)",
-  "scenes": [
-    {
-      "sceneNumber": 1,
-      "duration": "00:00 - 00:08 (8 detik)",
-      "narration": "Dialog bahasa Indonesia yang diucapkan pembawa acara pada 8 detik ini",
-      "emotion": "Ekspresi & gestur singkat",
-      "videoPrompt": "Prompt video detail dalam Bahasa Inggris untuk adegan 8 detik ini"
-    }
-  ]
-}`;
+      prompt = 'Kamu adalah penulis naskah video pendek (Reels/Shorts/TikTok) dan sutradara visual AI.\n\n' +
+        'Berdasarkan berita pilihan berikut:\n' +
+        '- Judul Berita: "' + articleTitle + '"\n' +
+        '- Ringkasan Isi Berita: "' + articleSnippet + '"\n\n' +
+        'Tugasmu:\n' +
+        '1. Susun ringkasan lengkap artikel berita tersebut (3-4 kalimat informatif).\n' +
+        '2. Ubah berita tersebut menjadi naskah video vlog vertikal (9:16) yang dibagi menjadi TEPAT ' + totalScenes + ' adegan.\n' +
+        '3. Setiap adegan berdurasi TEPAT 8 detik (sekitar 15-22 kata dialog bahasa Indonesia per adegan agar pas diucapkan natural dalam 8 detik).\n' +
+        '4. Gaya pembawaan dialog: ' + tone + '.\n' +
+        '5. Untuk SETIAP adegan, buatkan juga prompt video dalam Bahasa Inggris (siap pakai untuk Google Flow / Veo) yang menggambarkan:\n' +
+        '   - Karakter konsisten: A charismatic Indonesian woman in her late 20s wearing a ' + dasterStyle + ', holding a smartphone or talking directly to the camera in a casual front-facing vlog style.\n' +
+        '   - Latar belakang: Solid bright chroma-key green screen background (#00FF00) with clean, even studio lighting and no background clutter.\n' +
+        '   - Ekspresi & gestur tangan menyesuaikan isi dialog di adegan tersebut (misal: terkejut, antusias, menggelengkan kepala, menunjuk ke samping, tersenyum).\n' +
+        '   - Kualitas visual: Photorealistic live-action footage, 9:16 vertical aspect ratio, natural skin texture, crisp focus, NO overlaid text, NO subtitles, NO watermarks, NO UI icons.\n\n' +
+        'Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktur persis seperti ini:\n' +
+        '{\n' +
+        '  "headline": ' + JSON.stringify(articleTitle) + ',\n' +
+        '  "sourceSummary": "Ringkasan lengkap inti artikel berita (3-4 kalimat)",\n' +
+        '  "scenes": [\n' +
+        '    {\n' +
+        '      "sceneNumber": 1,\n' +
+        '      "duration": "00:00 - 00:08 (8 detik)",\n' +
+        '      "narration": "Dialog bahasa Indonesia yang diucapkan pembawa acara pada 8 detik ini",\n' +
+        '      "emotion": "Ekspresi & gestur singkat",\n' +
+        '      "videoPrompt": "Prompt video detail dalam Bahasa Inggris untuk adegan 8 detik ini"\n' +
+        '    }\n' +
+        '  ]\n' +
+        '}';
     } else {
       return res.status(400).json({ error: 'Parameter step tidak valid.' });
     }
@@ -114,14 +110,13 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktu
       apiPayload.tools = [{ google_search: {} }];
     }
 
-    const response = await fetch(
-      `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){selectedModel}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(apiPayload)
-      }
-    );
+    const endpoint = '[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)' + selectedModel + ':generateContent?key=' + apiKey;
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(apiPayload)
+    });
 
     const rawBody = await response.text();
     let data;
@@ -129,7 +124,7 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktu
       data = JSON.parse(rawBody);
     } catch {
       return res.status(response.status || 500).json({
-        error: `Respons bukan JSON dari Gemini API: ${rawBody.slice(0, 140)}`
+        error: 'Respons bukan JSON dari Gemini API: ' + rawBody.slice(0, 140)
       });
     }
 
@@ -137,7 +132,7 @@ Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown) dengan struktu
       const reason = data.error?.details?.[0]?.reason || '';
       const baseMsg = data.error?.message || 'Gagal memanggil Gemini API';
       return res.status(response.status).json({
-        error: reason ? `${baseMsg} (${reason})` : baseMsg
+        error: reason ? (baseMsg + ' (' + reason + ')') : baseMsg
       });
     }
 
