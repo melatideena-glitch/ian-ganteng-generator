@@ -27,7 +27,8 @@
       margin-bottom: 20px;
     }
     h1 { font-size: 22px; margin: 0 0 6px 0; }
-    h2 { font-size: 18px; margin: 0 0 10px 0; color: #f8fafc; }
+    h2 { font-size: 18px; margin: 0 0 12px 0; color: #f8fafc; }
+    h3 { font-size: 15px; margin: 0 0 8px 0; color: #38bdf8; }
     .subtitle { font-size: 13px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
     label { display: block; font-size: 13px; color: #cbd5e1; font-weight: 600; margin-bottom: 6px; margin-top: 16px; }
     .hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
@@ -78,7 +79,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
-    @media (max-width: 560px) {
+    @media (max-width: 640px) {
       .grid-2 { grid-template-columns: 1fr; }
     }
     .primary-btn {
@@ -107,7 +108,43 @@
     }
     .summary-title { font-size: 16px; font-weight: 700; color: #38bdf8; margin: 0 0 6px 0; }
     .char-desc { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
+    .voice-lock-badge { font-size: 12px; color: #34d399; margin-top: 6px; line-height: 1.45; }
     .model-info { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+
+    .platform-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .platform-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .platform-field-label {
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-weight: 600;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    .platform-text {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+    .hashtag-text {
+      color: #38bdf8;
+      font-weight: 600;
+    }
 
     .copy-all-btn {
       background: #3b82f6;
@@ -118,6 +155,7 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      margin-top: 14px;
       margin-bottom: 16px;
     }
     .copy-all-btn:hover { background: #2563eb; }
@@ -199,9 +237,8 @@
   <div class="container">
     <div class="card">
       <h1>🎬 Pembuat Naskah & Prompt Vlog Berita (8 Detik / Adegan)</h1>
-      <div class="subtitle">Upload foto karakter pembawa berita, tempel link atau isi berita, lalu buat naskah video short hingga 10 adegan dengan latar belakang green screen.</div>
+      <div class="subtitle">Upload foto karakter pembawa berita, kunci suara agar konsisten di tiap adegan, tempel link atau isi berita, lalu buat naskah video short hingga 10 adegan dengan latar belakang green screen.</div>
 
-      <!-- STEP 1: UPLOAD KARAKTER -->
       <label>1. Upload Foto Karakter Pembawa Berita (Wajib)</label>
       <div class="upload-box">
         <img id="charPreview" class="preview-thumb" alt="Preview Karakter" />
@@ -211,17 +248,23 @@
         </div>
       </div>
 
-      <label for="charNoteInput">Catatan Tambahan Karakter / Kostum (Opsional)</label>
-      <input type="text" id="charNoteInput" placeholder="Contoh: memakai daster batik rumahan motif bunga, ekspresi ceria" />
+      <div class="grid-2">
+        <div>
+          <label for="charNoteInput">Catatan Tambahan Karakter / Kostum (Opsional)</label>
+          <input type="text" id="charNoteInput" placeholder="Contoh: memakai daster batik rumahan motif bunga" />
+        </div>
+        <div>
+          <label for="voiceLockInput">Kunci Suara Karakter (Konsisten Tiap Prompt)</label>
+          <input type="text" id="voiceLockInput" value="consistent voice profile: same Indonesian female vlogger voice in her late 20s, warm friendly tone, clear articulation, natural conversational pacing, consistent pitch and timbre across all scenes, clean studio-like vocal clarity with no background noise or echo" />
+        </div>
+      </div>
 
-      <!-- STEP 2: LINK ATAU PASTE BERITA -->
       <label for="newsUrlInput">2. Copy-Paste Link Berita (Opsional jika teks berita di-paste di bawah)</label>
       <input type="url" id="newsUrlInput" placeholder="https://contoh-portal-berita.com/judul-berita..." />
 
       <label for="pastedNewsInput">Atau Paste Langsung Teks Isi Berita di Sini</label>
       <textarea id="pastedNewsInput" placeholder="Tempelkan isi artikel berita di sini... (Bisa diisi langsung atau sebagai cadangan kalau link berita diblokir situs)"></textarea>
 
-      <!-- STEP 3: PENGATURAN ADEGAN & MODEL -->
       <div class="grid-2">
         <div>
           <label for="sceneCount">Jumlah Adegan (Masing-masing 8 Detik)</label>
@@ -259,12 +302,41 @@
       <div class="error" id="errorBox"></div>
     </div>
 
-    <!-- HASIL -->
     <div class="card" id="resultSection" style="display: none;">
       <div class="summary-box">
         <div class="summary-title" id="resultHeadline"></div>
         <div class="char-desc" id="resultCharDesc"></div>
+        <div class="voice-lock-badge" id="resultVoiceLock"></div>
         <div class="model-info" id="resultModelInfo"></div>
+      </div>
+
+      <h2>📱 Judul, Deskripsi & Hashtag per Platform</h2>
+      <div class="grid-2">
+        <div class="platform-card">
+          <div class="platform-head">
+            <h3>📘 Facebook</h3>
+            <button type="button" class="copy-btn" id="copyFbBtn">Copy FB</button>
+          </div>
+          <div class="platform-field-label">Judul / Hook Facebook</div>
+          <div class="platform-text" id="fbTitle"></div>
+          <div class="platform-field-label">Deskripsi Facebook</div>
+          <div class="platform-text" id="fbDesc"></div>
+          <div class="platform-field-label">Hashtag Facebook</div>
+          <div class="platform-text hashtag-text" id="fbTags"></div>
+        </div>
+
+        <div class="platform-card">
+          <div class="platform-head">
+            <h3>▶️ YouTube</h3>
+            <button type="button" class="copy-btn" id="copyYtBtn">Copy YT</button>
+          </div>
+          <div class="platform-field-label">Judul YouTube</div>
+          <div class="platform-text" id="ytTitle"></div>
+          <div class="platform-field-label">Deskripsi YouTube</div>
+          <div class="platform-text" id="ytDesc"></div>
+          <div class="platform-field-label">Hashtag YouTube</div>
+          <div class="platform-text hashtag-text" id="ytTags"></div>
+        </div>
       </div>
 
       <button type="button" class="copy-all-btn" id="copyAllBtn">📋 Copy Semua Naskah Dialog (Untuk TTS)</button>
@@ -277,12 +349,16 @@
       var charBase64 = '';
       var charMime = 'image/jpeg';
       var latestScenes = [];
+      var fbBundleText = '';
+      var ytBundleText = '';
 
       var fileInput = document.getElementById('charFileInput');
       var previewImg = document.getElementById('charPreview');
       var charStatus = document.getElementById('charStatus');
       var generateBtn = document.getElementById('generateBtn');
       var copyAllBtn = document.getElementById('copyAllBtn');
+      var copyFbBtn = document.getElementById('copyFbBtn');
+      var copyYtBtn = document.getElementById('copyYtBtn');
       var scenesContainer = document.getElementById('scenesContainer');
       var errorBox = document.getElementById('errorBox');
       var resultSection = document.getElementById('resultSection');
@@ -351,6 +427,7 @@
           var newsUrl = (document.getElementById('newsUrlInput').value || '').trim();
           var pastedNews = (document.getElementById('pastedNewsInput').value || '').trim();
           var characterNote = (document.getElementById('charNoteInput').value || '').trim();
+          var voiceLock = (document.getElementById('voiceLockInput').value || '').trim();
           var sceneCount = document.getElementById('sceneCount').value;
           var tone = document.getElementById('toneSelect').value;
           var model = document.getElementById('modelSelect').value;
@@ -372,6 +449,7 @@
                 newsUrl: newsUrl,
                 pastedNews: pastedNews,
                 characterNote: characterNote,
+                voiceLock: voiceLock,
                 sceneCount: sceneCount,
                 tone: tone,
                 model: model,
@@ -393,7 +471,23 @@
 
             document.getElementById('resultHeadline').textContent = data.headline || 'Naskah Vlog Berita';
             document.getElementById('resultCharDesc').textContent = data.characterDescription ? ('Karakter terdeteksi: ' + data.characterDescription) : '';
+            document.getElementById('resultVoiceLock').textContent = data.voiceLockSummary ? ('🔒 Suara dikunci: ' + data.voiceLockSummary) : '';
             document.getElementById('resultModelInfo').textContent = data.usedModel ? ('Model dipakai: ' + data.usedModel) : '';
+
+            var fb = data.facebook || {};
+            var yt = data.youtube || {};
+            var fbTagsStr = Array.isArray(fb.hashtags) ? fb.hashtags.join(' ') : String(fb.hashtags || '');
+            var ytTagsStr = Array.isArray(yt.hashtags) ? yt.hashtags.join(' ') : String(yt.hashtags || '');
+
+            document.getElementById('fbTitle').textContent = fb.title || '';
+            document.getElementById('fbDesc').textContent = fb.description || '';
+            document.getElementById('fbTags').textContent = fbTagsStr;
+            fbBundleText = [fb.title || '', fb.description || '', fbTagsStr].filter(Boolean).join('\n\n');
+
+            document.getElementById('ytTitle').textContent = yt.title || '';
+            document.getElementById('ytDesc').textContent = yt.description || '';
+            document.getElementById('ytTags').textContent = ytTagsStr;
+            ytBundleText = [yt.title || '', yt.description || '', ytTagsStr].filter(Boolean).join('\n\n');
 
             latestScenes = Array.isArray(data.scenes) ? data.scenes : [];
             scenesContainer.innerHTML = latestScenes.map(function (scene, idx) {
@@ -405,7 +499,7 @@
                   '</div>' +
                   '<div class="narration-box">"' + (scene.narration || '') + '"</div>' +
                   '<div class="prompt-label">' +
-                    '<span>Prompt Video (1 Baris • 8 Detik • Green Screen):</span>' +
+                    '<span>Prompt Video (1 Baris • Suara Terkunci + Dialog • 8 Detik • Green Screen):</span>' +
                     '<button type="button" class="copy-btn" data-idx="' + idx + '">Copy Prompt</button>' +
                   '</div>' +
                   '<div class="prompt-box" id="prompt-' + idx + '">' + (scene.videoPrompt || '') + '</div>' +
@@ -422,6 +516,21 @@
           }
         });
       }
+
+      function bindCopyButton(btn, getTextFn) {
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          var txt = getTextFn();
+          if (!txt || !navigator.clipboard) return;
+          navigator.clipboard.writeText(txt);
+          var oldText = btn.textContent;
+          btn.textContent = '✅ Tersalin!';
+          setTimeout(function () { btn.textContent = oldText; }, 1500);
+        });
+      }
+
+      bindCopyButton(copyFbBtn, function () { return fbBundleText; });
+      bindCopyButton(copyYtBtn, function () { return ytBundleText; });
 
       if (scenesContainer) {
         scenesContainer.addEventListener('click', function (e) {
