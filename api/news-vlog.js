@@ -9,6 +9,9 @@ const GEMINI_HOST = 'https://generativelanguage.googleapis.com';
 const GEMINI_PATH_PREFIX = '/v1beta/models/';
 const GEMINI_ACTION = ':generateContent?key=';
 
+const DEFAULT_VOICE_LOCK =
+  'consistent voice profile: same Indonesian female vlogger voice in her late 20s, warm friendly tone, clear articulation, natural conversational pacing, consistent pitch and timbre across all scenes, clean studio-like vocal clarity with no background noise or echo';
+
 function extractJson(rawText) {
   const cleaned = String(rawText || '')
     .replace(/^```json\s*/i, '')
@@ -171,6 +174,14 @@ async function callGeminiWithParts(params) {
   return rawText;
 }
 
+function buildVoiceLockString(userVoiceLock, tone) {
+  const custom = String(userVoiceLock || '').trim();
+  if (custom) {
+    return 'Locked voice (' + custom + ', matching ' + tone + ')';
+  }
+  return 'Locked voice (' + DEFAULT_VOICE_LOCK + ', matching ' + tone + ')';
+}
+
 module.exports = async function handler(req, res) {
   try {
     if (req.method !== 'POST') {
@@ -195,6 +206,7 @@ module.exports = async function handler(req, res) {
     const newsUrl = String(body.newsUrl || '').trim();
     const pastedNews = String(body.pastedNews || '').trim();
     const characterNote = String(body.characterNote || '').trim();
+    const voiceLockInput = String(body.voiceLock || '').trim();
     const tone = String(body.tone || 'santai, ekspresif, seperti ngobrol sama teman').trim();
     const characterImageBase64 = String(body.characterImageBase64 || '').trim();
     const characterImageMime = String(body.characterImageMime || 'image/jpeg').trim();
@@ -239,12 +251,15 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: 'Teks berita terlalu singkat. Tempelkan isi berita yang lebih lengkap agar bisa dibuat menjadi ' + numScenes + ' adegan.' });
     }
 
+    const lockedVoiceClause = buildVoiceLockString(voiceLockInput, tone);
+
     const promptText = [
       'Kamu adalah sutradara video pendek vertikal (9:16 Reels/Shorts/TikTok) dan penulis naskah berita viral.',
       '',
       'Perhatikan GAMBAR KARAKTER yang dilampirkan.',
       '1. Analisis detail penampilan fisik karakter pada gambar tersebut dalam Bahasa Inggris (usia perkiraan, gender, ciri wajah, gaya rambut/hijab, warna & motif pakaian/daster, aksesoris) agar karakter tetap KONSISTEN 100% di setiap adegan.',
       characterNote ? ('Catatan tambahan karakter dari pengguna: "' + characterNote + '".') : '',
+      'Kunci suara karakter (WAJIB SAMA & KONSISTEN DI SETIAP ADEGAN): "' + lockedVoiceClause + '".',
       '',
       '2. Baca dan pahami isi berita berikut ini secara akurat:',
       '"""',
@@ -260,21 +275,36 @@ module.exports = async function handler(req, res) {
       '',
       '5. Aturan Prompt Video (Bahasa Inggris, WAJIB 1 baris tunggal tanpa enter/baris baru untuk setiap adegan):',
       '   - Deskripsikan karakter yang SAMA PERSIS dengan gambar yang di-upload sedang membawakan vlog berita menghadap kamera (front-facing casual vlog style, mid-shot / chest-up framing).',
+      '   - WAJIB sertakan kunci suara yang IDENTIK di setiap adegan: ' + lockedVoiceClause + '.',
+      '   - WAJIB sertakan dialog karakter di dalam prompt dalam format: Speaking Indonesian: "<dialog karakter persis pada adegan ini>".',
       '   - Latar belakang WAJIB: solid bright chroma-key green screen background (#00FF00) with clean even studio lighting and zero background objects.',
       '   - Sesuaikan ekspresi wajah, gerakan alis/mata, dan gestur tangan pembawa acara dengan emosi isi dialog di adegan tersebut.',
       '   - Sertakan spesifikasi teknis: photorealistic live-action footage, 9:16 vertical aspect ratio, 8 seconds duration, natural skin texture, crisp focus, no overlaid text, no subtitles, no captions, no watermarks, no UI icons.',
+      '',
+      '6. Buatkan juga judul, deskripsi, dan hashtag yang TERPISAH khusus untuk FACEBOOK dan YOUTUBE berdasarkan isi berita dan naskah vlog ini (dalam Bahasa Indonesia yang menarik).',
       '',
       'Kembalikan jawaban HANYA dalam format JSON murni (tanpa markdown ```json) dengan struktur persis seperti ini:',
       '{',
       '  "headline": "Judul singkat berita yang dibahas",',
       '  "characterDescription": "Deskripsi visual konsisten karakter dalam Bahasa Inggris berdasarkan foto",',
+      '  "voiceLockSummary": "' + lockedVoiceClause.replace(/"/g, "'") + '",',
+      '  "facebook": {',
+      '    "title": "Judul / Hook utama untuk postingan Facebook",',
+      '    "description": "Deskripsi/caption menarik untuk Facebook",',
+      '    "hashtags": ["#hashtag1", "#hashtag2", "#hashtag3"]',
+      '  },',
+      '  "youtube": {',
+      '    "title": "Judul SEO menarik untuk YouTube Shorts / Video",',
+      '    "description": "Deskripsi lengkap untuk YouTube",',
+      '    "hashtags": ["#hashtag1", "#hashtag2", "#hashtag3"]',
+      '  },',
       '  "scenes": [',
       '    {',
       '      "sceneNumber": 1,',
       '      "duration": "00:00 - 00:08 (8 detik)",',
       '      "narration": "Dialog Bahasa Indonesia untuk 8 detik ini",',
       '      "emotion": "Ekspresi & gestur singkat",',
-      '      "videoPrompt": "Satu baris prompt video detail dalam Bahasa Inggris tanpa line break"',
+      '      "videoPrompt": "Satu baris prompt video detail dalam Bahasa Inggris termasuk ' + lockedVoiceClause.replace(/"/g, "'") + ' dan Speaking Indonesian: \\"...\\" tanpa line break"',
       '    }',
       '  ]',
       '}'
@@ -298,18 +328,50 @@ module.exports = async function handler(req, res) {
 
     const parsed = extractJson(rawResponse);
     const scenes = Array.isArray(parsed.scenes) ? parsed.scenes.map(function (s, idx) {
+      const narrationText = String(s.narration || '').trim();
+      let cleanPrompt = String(s.videoPrompt || '').replace(/\s+/g, ' ').trim();
+
+      if (cleanPrompt.toLowerCase().indexOf(lockedVoiceClause.toLowerCase()) === -1) {
+        cleanPrompt = cleanPrompt + ' ' + lockedVoiceClause + '.';
+      }
+      if (narrationText && cleanPrompt.toLowerCase().indexOf('speaking indonesian') === -1) {
+        cleanPrompt = cleanPrompt + ' Speaking Indonesian: "' + narrationText.replace(/"/g, "'") + '".';
+      }
+      cleanPrompt = cleanPrompt.replace(/\s+/g, ' ').trim();
+
       return {
         sceneNumber: s.sceneNumber || (idx + 1),
         duration: s.duration || '8 Detik',
-        narration: String(s.narration || '').trim(),
+        narration: narrationText,
         emotion: String(s.emotion || '').trim(),
-        videoPrompt: String(s.videoPrompt || '').replace(/\s+/g, ' ').trim()
+        videoPrompt: cleanPrompt
       };
     }) : [];
+
+    const fbRaw = parsed.facebook || {};
+    const ytRaw = parsed.youtube || {};
+
+    const fbTags = Array.isArray(fbRaw.hashtags)
+      ? fbRaw.hashtags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+      : [];
+    const ytTags = Array.isArray(ytRaw.hashtags)
+      ? ytRaw.hashtags.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+      : [];
 
     return res.status(200).json({
       headline: parsed.headline || 'Naskah Vlog Berita',
       characterDescription: parsed.characterDescription || '',
+      voiceLockSummary: parsed.voiceLockSummary || lockedVoiceClause,
+      facebook: {
+        title: String(fbRaw.title || parsed.headline || '').trim(),
+        description: String(fbRaw.description || '').trim(),
+        hashtags: fbTags
+      },
+      youtube: {
+        title: String(ytRaw.title || parsed.headline || '').trim(),
+        description: String(ytRaw.description || '').trim(),
+        hashtags: ytTags
+      },
       scenes: scenes,
       usedModel: selectedModel
     });
